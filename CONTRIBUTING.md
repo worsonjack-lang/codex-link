@@ -1,8 +1,8 @@
 # Contributing / 参与项目
 
-Please start with a reproducible issue or a documentation correction. English and Chinese are welcome. Check [security reporting](SECURITY.md) first. Review the [scope of the desktop MIT license](LICENSE) before contributing. Only submit material you have permission to contribute.
+Please start with a reproducible issue or a documentation correction. English and Chinese are welcome. Check [security reporting](SECURITY.md) first. Review the [scope of the desktop MIT license](NOTICE) before contributing. Only submit material you have permission to contribute.
 
-欢迎用中文或英文反馈。请先说明客户端版本、系统、代理模式、操作和实际现象。不要附真实地址或账号信息。提交前请核对[桌面源码的授权范围](LICENSE)，只提交有权贡献的材料。
+欢迎用中文或英文反馈。请先说明客户端版本、系统、代理模式、操作和实际现象。不要附真实地址或账号信息。提交前请核对[桌面源码的授权范围](NOTICE)，只提交有权贡献的材料。
 
 ## Local checks
 

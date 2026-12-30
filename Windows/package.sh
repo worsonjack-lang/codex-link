@@ -12,6 +12,7 @@ mkdir -p "$STAGE" "$ROOT/Dist"
 cp "$HERE/Build/win-x64/CodexLink.exe" "$STAGE/CodexLink.exe"
 cp "$HERE/README-WINDOWS.md" "$STAGE/README-WINDOWS.md"
 cp "$ROOT/LICENSE" "$STAGE/LICENSE"
+cp "$ROOT/NOTICE" "$STAGE/NOTICE"
 cp "$HERE/THIRD-PARTY-NOTICES.txt" "$STAGE/THIRD-PARTY-NOTICES.txt"
 (
   cd "$HERE/Build/package"

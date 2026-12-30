@@ -30,6 +30,7 @@ cp "$PROJECT_ROOT/Resources/Info.plist" "$OUTPUT_APP/Contents/Info.plist"
 cp "$PROJECT_ROOT/Resources/AppIcon.icns" "$OUTPUT_APP/Contents/Resources/AppIcon.icns"
 cp "$PROJECT_ROOT/Resources/AppIcon.png" "$OUTPUT_APP/Contents/Resources/AppIcon.png"
 cp "$PROJECT_ROOT/LICENSE" "$OUTPUT_APP/Contents/Resources/LICENSE"
+cp "$PROJECT_ROOT/NOTICE" "$OUTPUT_APP/Contents/Resources/NOTICE"
 plutil -lint "$OUTPUT_APP/Contents/Info.plist"
 
 swiftc -parse-as-library -O -whole-module-optimization \
