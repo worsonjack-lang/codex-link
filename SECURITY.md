@@ -11,4 +11,4 @@ For sensitive reports, open the repository’s Security tab and use **Report a v
 - A restart can interrupt work. Save first or cancel. No draft backup is made. Review [the network behavior](README.md#network-and-privacy) before running.
 - [Published ZIP digests](SHA256SUMS) do not authenticate the publisher. Do not disable system protections. Local builds differ from release assets.
 
-The optional cloud archive scripts read local Codex credentials, contact cloud services and can permanently delete conversations. Treat review snapshots as private. Do not attach them to reports. These scripts are outside the desktop build.
+The separate [Codex Cloud Archive scripts](https://github.com/worsonjack-lang/codex-cloud-archive) read local Codex credentials, contact cloud services and can permanently delete conversations. Treat review snapshots as private. Do not attach them to reports. These scripts are outside the desktop build.

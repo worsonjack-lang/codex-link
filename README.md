@@ -5,17 +5,17 @@
 
 **Switched proxies and ChatGPT desktop stopped connecting?** Codex Link checks the new route and helps you reopen ChatGPT with the current proxy.
 
-[![macOS 1.2.3](https://img.shields.io/badge/macOS-1.2.3-16675f)](https://github.com/worsonjack-lang/codex-link-and-skills/releases/tag/v1.2.3)
-[![Windows preview](https://img.shields.io/badge/Windows-1.2.3--windows.1%20preview-235291)](https://github.com/worsonjack-lang/codex-link-and-skills/releases/tag/v1.2.3-windows.1)
+[![macOS 1.2.3](https://img.shields.io/badge/macOS-1.2.3-16675f)](https://github.com/worsonjack-lang/codex-link/releases/tag/v1.2.3)
+[![Windows preview](https://img.shields.io/badge/Windows-1.2.3--windows.1%20preview-235291)](https://github.com/worsonjack-lang/codex-link/releases/tag/v1.2.3-windows.1)
 [![Desktop source · MIT](https://img.shields.io/badge/desktop%20source-MIT-16675f)](LICENSE)
-[![Release downloads](https://img.shields.io/github/downloads/worsonjack-lang/codex-link-and-skills/total)](https://github.com/worsonjack-lang/codex-link-and-skills/releases)
+[![Release downloads](https://img.shields.io/github/downloads/worsonjack-lang/codex-link/total)](https://github.com/worsonjack-lang/codex-link/releases)
 
 | Download ZIP | Requirements | Signing |
 | --- | --- | --- |
-| [**macOS · Apple Silicon**](https://github.com/worsonjack-lang/codex-link-and-skills/releases/download/v1.2.3/CodexLink-1.2.3-build6.app.zip) | macOS 13+ | Ad hoc, no Apple notarization |
-| [**Windows · x64**](https://github.com/worsonjack-lang/codex-link-and-skills/releases/download/v1.2.3-windows.1/CodexLink-1.2.3-windows.1-x64.zip) | Windows 10 1809+ / 11 | Unsigned preview |
+| [**macOS · Apple Silicon**](https://github.com/worsonjack-lang/codex-link/releases/download/v1.2.3/CodexLink-1.2.3-build6.app.zip) | macOS 13+ | Ad hoc, no Apple notarization |
+| [**Windows · x64**](https://github.com/worsonjack-lang/codex-link/releases/download/v1.2.3-windows.1/CodexLink-1.2.3-windows.1-x64.zip) | Windows 10 1809+ / 11 | Unsigned preview |
 
-[SHA-256](SHA256SUMS) · [All releases](https://github.com/worsonjack-lang/codex-link-and-skills/releases) · [Report an issue](https://github.com/worsonjack-lang/codex-link-and-skills/issues/new/choose)
+[SHA-256](SHA256SUMS) · [All releases](https://github.com/worsonjack-lang/codex-link/releases) · [Report an issue](https://github.com/worsonjack-lang/codex-link/issues/new/choose)
 
 **Save drafts and let active tasks finish first.** Enable a manual HTTP proxy in system settings, then open Codex Link. Choose **保留当前会话** (keep session) to cancel a restart.
 
@@ -72,8 +72,8 @@ Get-FileHash .\CodexLink-1.2.3-windows.1-x64.zip -Algorithm SHA256
 ## Build and test
 
 ```sh
-git clone https://github.com/worsonjack-lang/codex-link-and-skills.git
-cd codex-link-and-skills
+git clone https://github.com/worsonjack-lang/codex-link.git
+cd codex-link
 ```
 
 **macOS** · Apple Silicon + Xcode Command Line Tools (Swift / macOS SDK)
@@ -92,6 +92,6 @@ dotnet publish Windows/src/CodexLink.Windows -c Release -r win-x64 --self-contai
 
 See the [contribution and release guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md). The original desktop source, tests and build scripts owned by worsonjack-lang are under the [MIT License](LICENSE). The skill, artwork, recordings and third-party materials are excluded. See [Windows dependency notices](Windows/THIRD-PARTY-NOTICES.txt).
 
-The [cloud archive skill](skills/codex-cloud-archive/README.md) is separate. It uses account credentials and can delete cloud conversations. Neither desktop build includes it.
+The [cloud archive skill](https://github.com/worsonjack-lang/codex-cloud-archive) is separate. It uses account credentials and can delete cloud conversations. Neither desktop build includes it.
 
 **Independent third-party utility. Not affiliated with or endorsed by OpenAI.**

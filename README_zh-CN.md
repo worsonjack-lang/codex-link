@@ -5,17 +5,17 @@
 
 **换了系统代理，ChatGPT 桌面端却还连不上？** Codex Link 会检查新代理能否访问目标接口，帮你用当前代理打开 ChatGPT。
 
-[![macOS 1.2.3](https://img.shields.io/badge/macOS-1.2.3-16675f)](https://github.com/worsonjack-lang/codex-link-and-skills/releases/tag/v1.2.3)
-[![Windows preview](https://img.shields.io/badge/Windows-1.2.3--windows.1%20preview-235291)](https://github.com/worsonjack-lang/codex-link-and-skills/releases/tag/v1.2.3-windows.1)
+[![macOS 1.2.3](https://img.shields.io/badge/macOS-1.2.3-16675f)](https://github.com/worsonjack-lang/codex-link/releases/tag/v1.2.3)
+[![Windows preview](https://img.shields.io/badge/Windows-1.2.3--windows.1%20preview-235291)](https://github.com/worsonjack-lang/codex-link/releases/tag/v1.2.3-windows.1)
 [![Desktop source · MIT](https://img.shields.io/badge/desktop%20source-MIT-16675f)](LICENSE)
-[![Release downloads](https://img.shields.io/github/downloads/worsonjack-lang/codex-link-and-skills/total)](https://github.com/worsonjack-lang/codex-link-and-skills/releases)
+[![Release downloads](https://img.shields.io/github/downloads/worsonjack-lang/codex-link/total)](https://github.com/worsonjack-lang/codex-link/releases)
 
 | 下载 ZIP | 系统要求 | 签名状态 |
 | --- | --- | --- |
-| [**macOS · Apple Silicon**](https://github.com/worsonjack-lang/codex-link-and-skills/releases/download/v1.2.3/CodexLink-1.2.3-build6.app.zip) | macOS 13+ | 本地 ad hoc 签名，未经 Apple 公证 |
-| [**Windows · x64**](https://github.com/worsonjack-lang/codex-link-and-skills/releases/download/v1.2.3-windows.1/CodexLink-1.2.3-windows.1-x64.zip) | Windows 10 1809+ / 11 | 预览版，未做 Authenticode 签名 |
+| [**macOS · Apple Silicon**](https://github.com/worsonjack-lang/codex-link/releases/download/v1.2.3/CodexLink-1.2.3-build6.app.zip) | macOS 13+ | 本地 ad hoc 签名，未经 Apple 公证 |
+| [**Windows · x64**](https://github.com/worsonjack-lang/codex-link/releases/download/v1.2.3-windows.1/CodexLink-1.2.3-windows.1-x64.zip) | Windows 10 1809+ / 11 | 预览版，未做 Authenticode 签名 |
 
-[SHA-256](SHA256SUMS) · [所有版本](https://github.com/worsonjack-lang/codex-link-and-skills/releases) · [反馈问题](https://github.com/worsonjack-lang/codex-link-and-skills/issues/new/choose)
+[SHA-256](SHA256SUMS) · [所有版本](https://github.com/worsonjack-lang/codex-link/releases) · [反馈问题](https://github.com/worsonjack-lang/codex-link/issues/new/choose)
 
 **先保存草稿，等正在运行的任务结束。** 在代理软件里启用手动 HTTP 系统代理，打开 Codex Link，按提示操作。看到重启确认时，选「保留当前会话」可以取消。
 
@@ -72,8 +72,8 @@ Get-FileHash .\CodexLink-1.2.3-windows.1-x64.zip -Algorithm SHA256
 ## 构建与测试
 
 ```sh
-git clone https://github.com/worsonjack-lang/codex-link-and-skills.git
-cd codex-link-and-skills
+git clone https://github.com/worsonjack-lang/codex-link.git
+cd codex-link
 ```
 
 **macOS** · Apple Silicon + Xcode Command Line Tools (Swift / macOS SDK)
@@ -92,6 +92,6 @@ dotnet publish Windows/src/CodexLink.Windows -c Release -r win-x64 --self-contai
 
 参见[贡献与发布指南](CONTRIBUTING.md)和[更新记录](CHANGELOG.md)。worsonjack-lang 拥有版权的桌面源码、测试和构建脚本采用 [MIT 许可证](LICENSE)。技能、图标等美术素材、录制素材和第三方资源不在授权范围内。另见 [Windows 依赖声明](Windows/THIRD-PARTY-NOTICES.txt)。
 
-[云端归档技能](skills/codex-cloud-archive/README.md)需要单独安装，会使用账号凭据并可删除云端会话。两个桌面安装包均不包含该技能。
+[云端归档技能](https://github.com/worsonjack-lang/codex-cloud-archive)需要单独安装，会使用账号凭据并可删除云端会话。两个桌面安装包均不包含该技能。
 
 **本项目为独立第三方工具，与 OpenAI 无官方隶属关系，未获其背书。**

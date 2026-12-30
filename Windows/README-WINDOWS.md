@@ -50,8 +50,8 @@ This Windows build 1 preview of Codex Link 1.2.3 targets Windows 10 1809+ and Wi
 需要 .NET 10 SDK。Windows 上可安装 SDK 后直接 `dotnet build`；在 macOS 上可使用以下脚本交叉编译（需联网让 SDK 获取 Windows targeting/runtime pack）：
 
 ```bash
-git clone https://github.com/worsonjack-lang/codex-link-and-skills.git
-cd codex-link-and-skills/Windows
+git clone https://github.com/worsonjack-lang/codex-link.git
+cd codex-link/Windows
 bash test.sh       # 可移植回归，不启动真实 ChatGPT、不改代理
 bash build.sh      # 测试 + publish 自包含 win-x64 单文件到 Build/win-x64/CodexLink.exe
 bash package.sh    # 生成候选 ZIP 与 SHA256；拒绝覆盖既有 Dist 产物
