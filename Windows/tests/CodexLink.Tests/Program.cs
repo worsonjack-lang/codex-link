@@ -12,7 +12,7 @@ internal static class Program
     private static readonly List<object> Results = new();
     private static int _passed;
     private static int _failed;
-    private static readonly string RunId = "1.2.3-windows.1-test-build1";
+    private static readonly string RunId = "1.2.4-windows.1-test-build1";
 
     private static async Task<int> Main(string[] args)
     {

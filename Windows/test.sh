@@ -3,7 +3,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 source "$HERE/resolve-dotnet.sh"
-RECORDS="$ROOT/TestRecords/CodexLink-1.2.3-windows.1-build1"
+RECORDS="$ROOT/TestRecords/CodexLink-1.2.4-windows.1-build1"
 mkdir -p "$RECORDS"
 rm -f "$RECORDS/test-results.json" "$RECORDS/test-output.log"
 export DOTNET_CLI_HOME

@@ -2,11 +2,11 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-RECORDS="$ROOT/TestRecords/CodexLink-1.2.3-windows.1-build1"
-ZIP="$ROOT/Dist/CodexLink-1.2.3-windows.1-x64.zip"
+RECORDS="$ROOT/TestRecords/CodexLink-1.2.4-windows.1-build1"
+ZIP="$ROOT/Dist/CodexLink-1.2.4-windows.1-x64.zip"
 if [[ -e "$ZIP" ]]; then echo "refusing to overwrite $ZIP" >&2; exit 1; fi
 bash "$HERE/build.sh"
-STAGE="$HERE/Build/package/CodexLink-1.2.3-windows.1-x64"
+STAGE="$HERE/Build/package/CodexLink-1.2.4-windows.1-x64"
 rm -rf "$HERE/Build/package"
 mkdir -p "$STAGE" "$ROOT/Dist"
 cp "$HERE/Build/win-x64/CodexLink.exe" "$STAGE/CodexLink.exe"
@@ -16,7 +16,7 @@ cp "$ROOT/NOTICE" "$STAGE/NOTICE"
 cp "$HERE/THIRD-PARTY-NOTICES.txt" "$STAGE/THIRD-PARTY-NOTICES.txt"
 (
   cd "$HERE/Build/package"
-  /usr/bin/zip -X -9 -r "$ZIP" "CodexLink-1.2.3-windows.1-x64" > "$RECORDS/package.log"
+  /usr/bin/zip -X -9 -r "$ZIP" "CodexLink-1.2.4-windows.1-x64" > "$RECORDS/package.log"
 )
 (
   cd "$ROOT/Dist"

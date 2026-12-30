@@ -33,7 +33,7 @@ public sealed class WindowsConnectivityTransport : IConnectivityTransport
                 Timeout = TimeSpan.FromSeconds(Math.Clamp(timeoutSeconds, 1, 30)),
             };
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.TryAddWithoutValidation("User-Agent", "CodexLink/1.2.3-windows connectivity-probe");
+            request.Headers.TryAddWithoutValidation("User-Agent", "CodexLink/1.2.4-windows connectivity-probe");
             request.Headers.TryAddWithoutValidation("Accept", "application/json");
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             return HttpProbeResult.Http((int)response.StatusCode);

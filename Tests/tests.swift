@@ -1491,7 +1491,7 @@ struct CodexLinkTests {
         }
 
         let report: [String: Any] = [
-            "version": "1.2.3-test-build6",
+            "version": "1.2.4-test-build7",
             "mode": "isolated in-memory driver, pure public-metadata classifier and scripted transport; plus explicitly synthetic local helper processes only. No real ChatGPT process control, NSRunningApplication call, NSAppleEvent send, launcher, URLSession or system-proxy changes.",
             "passed": passed,
             "failed": failed,

@@ -3,8 +3,8 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="1.2.3"
-BUILD="6"
+VERSION="1.2.4"
+BUILD="7"
 BUNDLE_ID="com.corn.codexlink"
 EXECUTABLE_NAME="CodexLink"
 ARTIFACT_BASENAME="CodexLink-${VERSION}-build${BUILD}"

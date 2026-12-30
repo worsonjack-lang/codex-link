@@ -5,7 +5,7 @@ ROOT="$(cd "$HERE/.." && pwd)"
 source "$HERE/resolve-dotnet.sh"
 export DOTNET_CLI_HOME
 if [[ "${1:-}" != "--skip-tests" ]]; then bash "$HERE/test.sh"; fi
-RECORDS="$ROOT/TestRecords/CodexLink-1.2.3-windows.1-build1"
+RECORDS="$ROOT/TestRecords/CodexLink-1.2.4-windows.1-build1"
 mkdir -p "$RECORDS"
 OUT="$HERE/Build/win-x64"
 rm -rf "$OUT"
