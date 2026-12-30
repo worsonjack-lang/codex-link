@@ -8,9 +8,10 @@ if [[ -e "$ZIP" ]]; then echo "refusing to overwrite $ZIP" >&2; exit 1; fi
 bash "$HERE/build.sh"
 STAGE="$HERE/Build/package/CodexLink-1.2.3-windows.1-x64"
 rm -rf "$HERE/Build/package"
-mkdir -p "$STAGE"
+mkdir -p "$STAGE" "$ROOT/Dist"
 cp "$HERE/Build/win-x64/CodexLink.exe" "$STAGE/CodexLink.exe"
 cp "$HERE/README-WINDOWS.md" "$STAGE/README-WINDOWS.md"
+cp "$ROOT/LICENSE" "$STAGE/LICENSE"
 cp "$HERE/THIRD-PARTY-NOTICES.txt" "$STAGE/THIRD-PARTY-NOTICES.txt"
 (
   cd "$HERE/Build/package"

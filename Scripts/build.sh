@@ -29,6 +29,7 @@ mkdir -p "$OUTPUT_APP/Contents/MacOS" "$OUTPUT_APP/Contents/Resources"
 cp "$PROJECT_ROOT/Resources/Info.plist" "$OUTPUT_APP/Contents/Info.plist"
 cp "$PROJECT_ROOT/Resources/AppIcon.icns" "$OUTPUT_APP/Contents/Resources/AppIcon.icns"
 cp "$PROJECT_ROOT/Resources/AppIcon.png" "$OUTPUT_APP/Contents/Resources/AppIcon.png"
+cp "$PROJECT_ROOT/LICENSE" "$OUTPUT_APP/Contents/Resources/LICENSE"
 plutil -lint "$OUTPUT_APP/Contents/Info.plist"
 
 swiftc -parse-as-library -O -whole-module-optimization \
