@@ -130,8 +130,8 @@ public sealed class LauncherModel : INotifyPropertyChanged
     {
         _pendingRestart = new RestartApproval(proxy, process);
         ConfirmationMessage = reason == EnvironmentStatus.Unverifiable
-            ? $"检测到 ChatGPT（PID {process.Pid}）已在运行。Windows 版无法在不读取其他进程私有内存的前提下核验它的代理环境。\n新的系统代理 {proxy.Url} 已探测可用；重启会结束当前会话，需要你确认后才会请求正常关闭旧窗口。"
-            : $"当前 ChatGPT（PID {process.Pid}）正在使用旧代理，或没有带上代理参数。\n新的系统代理 {proxy.Url} 已探测可用，但重启会结束当前正在运行的会话。";
+            ? $"请先保存草稿，等待任务完成。无法核验现有 ChatGPT（PID {process.Pid}）的代理环境。\n代理 {proxy.Url} 可用。确认后将请求关闭窗口，重启会结束当前会话。"
+            : $"请先保存草稿，等待任务完成。ChatGPT（PID {process.Pid}）使用旧代理或缺少代理参数。\n新的系统代理 {proxy.Url} 已探测可用，但重启会结束当前正在运行的会话。";
         Phase = LaunchPhase.Working;
         IsWorking = true;
         Headline = "需要重启 ChatGPT";

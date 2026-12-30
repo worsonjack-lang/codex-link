@@ -52,10 +52,185 @@ internal static class Program
             const string pf = @"C:\Program Files";
             Check(WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\OpenAI.Codex_26.820.9563.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe", pf));
             Check(WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\OpenAI.ChatGPT-Desktop_26.1.0.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe", pf));
+            Check(WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\OpenAI.ChatGPT-Desktop_26.1.0.0_x64__2p2nqsd0c76g0\ChatGPT.exe", pf));
             Check(!WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Users\me\Downloads\ChatGPT.exe", pf));
             Check(!WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\Evil.Codex_1\app\ChatGPT.exe", pf));
             Check(!WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\OpenAI.Codex_1\app\other.exe", pf));
+            Check(!WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\OpenAI.Codex_26.820.9563.0_x64__2p2nqsd0c76g0\app\nested\ChatGPT.exe", pf));
+            Check(!WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Program Files\WindowsApps\OpenAI.Codex_26.820.9563.0_x64__2p2nqsd0c76g0\other\ChatGPT.exe", pf));
             Check(WindowsPathPolicy.IsOfficialChatGptPath(@"D:\Apps\Official\ChatGPT.exe", pf, explicitOverride: @"D:\Apps\Official\ChatGPT.exe"));
+        });
+        await Run("WindowsPath.RejectsRelativeUncWrongNameTraversalAndAbnormal", () =>
+        {
+            const string pf = @"C:\Program Files";
+            const string local = @"C:\Users\me\AppData\Local";
+            var invalidPaths = new string?[]
+            {
+                null,
+                "",
+                "   ",
+                @"ChatGPT.exe",
+                @".\ChatGPT.exe",
+                @"..\ChatGPT.exe",
+                @"Programs\ChatGPT\ChatGPT.exe",
+                @"\ChatGPT.exe",
+                @"/ChatGPT.exe",
+                @"C:ChatGPT.exe",
+                @"C:Apps\ChatGPT.exe",
+                @"\\server\share\ChatGPT.exe",
+                @"//server/share/ChatGPT.exe",
+                @"\\?\C:\Program Files\ChatGPT\ChatGPT.exe",
+                @"\\.\C:\Program Files\ChatGPT\ChatGPT.exe",
+                @"\\?\UNC\server\share\ChatGPT.exe",
+                @"C:\Program Files\ChatGPT\Other.exe",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe.bat",
+                @"C:\Program Files\ChatGPT\FakeChatGPT.exe",
+                @"C:\Windows\System32\cmd.exe",
+                @"C:\Program Files\WindowsApps\OpenAI.Codex_1\app\..\..\Evil\ChatGPT.exe",
+                @"C:\Program Files\ChatGPT\..\ChatGPT\ChatGPT.exe",
+                @"C:\Program Files\ChatGPT\.\ChatGPT.exe",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe\",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe/",
+                @"C:\Program Files\\ChatGPT\ChatGPT.exe",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe.",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe ",
+                @" C:\Program Files\ChatGPT\ChatGPT.exe",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe:stream",
+                "C:\\Program Files\\ChatGPT\\ChatGPT.exe\0",
+                "C:\\Program Files\\ChatGPT\\ChatGPT.exe\n",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe?q=1",
+                @"C:\Program Files\ChatGPT\ChatGPT.exe*",
+                "\"C:\\Program Files\\ChatGPT\\ChatGPT.exe\" --arg",
+                @"1:\Apps\ChatGPT.exe",
+            };
+            foreach (var bad in invalidPaths)
+            {
+                Check(WindowsPathPolicy.TryNormalizeExecutablePath(bad) is null, $"expected null for {bad ?? "<null>"}");
+                Check(!WindowsPathPolicy.IsOfficialChatGptPath(bad, pf, registeredExe: bad, localAppData: local), $"registered should reject {bad ?? "<null>"}");
+                Check(!WindowsPathPolicy.IsOfficialChatGptPath(bad, pf, explicitOverride: bad, localAppData: local), $"override should reject {bad ?? "<null>"}");
+            }
+        });
+        await Run("WindowsPath.ExplicitOverrideInvalidOrMissingStopsWithoutFallback", () =>
+        {
+            const string pf = @"C:\Program Files";
+            const string local = @"C:\Users\me\AppData\Local";
+            const string validFallback = @"C:\Users\me\AppData\Local\Programs\ChatGPT\ChatGPT.exe";
+            const string validStore = @"C:\Program Files\WindowsApps\OpenAI.Codex_26.820.9563.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe";
+            const string validRegistered = @"D:\Registered\ChatGPT.exe";
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { validFallback, validStore, validRegistered, @"D:\Override\ChatGPT.exe" };
+            var storeCalls = 0;
+
+            foreach (var badOverride in new[] { "", "   ", @"..\ChatGPT.exe", @"\\server\share\ChatGPT.exe", @"D:\Override\calc.exe", @"D:\Override\..\Evil\ChatGPT.exe", @"D:\Override\ChatGPT.exe\" })
+            {
+                var resolved = WindowsPathPolicy.ResolveLaunchExecutable(badOverride, new[] { validRegistered }, pf, local, existing.Contains, () => { storeCalls++; return validStore; });
+                Check(resolved is null, $"bad override must stop: {badOverride}");
+                Check(!WindowsPathPolicy.IsOfficialChatGptPath(validStore, pf, validRegistered, badOverride, local), $"invalid override must not match store: {badOverride}");
+                Check(!WindowsPathPolicy.IsOfficialChatGptPath(validFallback, pf, validRegistered, badOverride, local), $"invalid override must not match fallback: {badOverride}");
+            }
+
+            var missingOverride = WindowsPathPolicy.ResolveLaunchExecutable(@"D:\Missing\ChatGPT.exe", new[] { validRegistered }, pf, local, existing.Contains, () => { storeCalls++; return validStore; });
+            Check(missingOverride is null && storeCalls == 0);
+
+            var okOverride = WindowsPathPolicy.ResolveLaunchExecutable(@"d:/Override/ChatGPT.exe", new[] { validRegistered }, pf, local, existing.Contains, () => { storeCalls++; return validStore; });
+            Check(okOverride == @"D:\Override\ChatGPT.exe" && storeCalls == 0);
+            Check(WindowsPathPolicy.IsOfficialChatGptPath(@"D:\Override\ChatGPT.exe", pf, validRegistered, @"d:/Override/ChatGPT.exe", local));
+            Check(WindowsPathPolicy.IsOfficialChatGptPath(validStore, pf, validRegistered, @"d:/Override/ChatGPT.exe", local));
+            Check(WindowsPathPolicy.IsOfficialChatGptPath(validFallback, pf, validRegistered, @"d:/Override/ChatGPT.exe", local));
+            Check(!WindowsPathPolicy.IsOfficialChatGptPath(@"C:\Users\me\Downloads\ChatGPT.exe", pf, validRegistered, @"d:/Override/ChatGPT.exe", local));
+        });
+        await Run("WindowsPath.InvalidRegistrySkippedThenFallbackAndStoreCompatible", () =>
+        {
+            const string pf = @"C:\Program Files";
+            const string local = @"C:\Users\me\AppData\Local";
+            const string fallback1 = @"C:\Users\me\AppData\Local\Programs\ChatGPT\ChatGPT.exe";
+            const string fallback2 = @"C:\Program Files\ChatGPT\ChatGPT.exe";
+            const string fallback3 = @"C:\Users\me\AppData\Local\ChatGPT\ChatGPT.exe";
+            const string storeApp = @"C:\Program Files\WindowsApps\OpenAI.Codex_26.820.9563.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe";
+            const string storeRoot = @"C:\Program Files\WindowsApps\OpenAI.ChatGPT_26.1.0.0_x64__2p2nqsd0c76g0\ChatGPT.exe";
+            const string storeSecondaryDrive = @"D:\WindowsApps\OpenAI.Codex_26.820.9563.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe";
+
+            // Invalid registry entries are skipped in favor of a later valid quoted registry entry.
+            var regSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\Windows\System32\cmd.exe", @"D:\Apps\ChatGPT.exe" };
+            var regResolved = WindowsPathPolicy.ResolveLaunchExecutable(
+                null,
+                new[] { @"\\evil\share\ChatGPT.exe", @"..\ChatGPT.exe", @"C:\Windows\System32\cmd.exe", "\"D:\\Apps\\ChatGPT.exe\" --arg", "\"D:\\Apps\\ChatGPT.exe\"" },
+                pf, local, regSet.Contains);
+            Check(regResolved == @"D:\Apps\ChatGPT.exe");
+
+            // Invalid registry entries skip cleanly into standard fallback locations and running check agrees.
+            foreach (var fb in new[] { fallback1, fallback2, fallback3 })
+            {
+                var fbSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { fb };
+                var resolved = WindowsPathPolicy.ResolveLaunchExecutable(null, new[] { @"\\evil\share\ChatGPT.exe", @"C:\Windows\System32\cmd.exe" }, pf, local, fbSet.Contains);
+                Check(resolved == fb, $"expected fallback {fb}, got {resolved ?? "<null>"}");
+                Check(WindowsPathPolicy.IsOfficialChatGptPath(fb, pf, registeredExe: @"\\evil\share\ChatGPT.exe", localAppData: local));
+            }
+
+            // Store fallback works for app\ChatGPT.exe, root ChatGPT.exe, and secondary-drive WindowsApps, while rejecting invalid store paths.
+            foreach (var store in new[] { storeApp, storeRoot, storeSecondaryDrive })
+            {
+                var storeSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { store };
+                var resolved = WindowsPathPolicy.ResolveLaunchExecutable(null, new[] { @"..\ChatGPT.exe" }, pf, local, storeSet.Contains, () => store);
+                Check(resolved == store, $"expected store {store}, got {resolved ?? "<null>"}");
+            }
+            foreach (var badStore in new[] { @"C:\Program Files\WindowsApps\Evil.Codex_1\app\ChatGPT.exe", @"C:\Program Files\WindowsApps\OpenAI.Codex_1\app\other.exe", @"C:\Program Files\WindowsApps\OpenAI.Codex_1\app\nested\ChatGPT.exe", @"C:\Program Files\WindowsApps\OpenAI.Codex_1\other\ChatGPT.exe", @"\\server\WindowsApps\OpenAI.Codex_1\app\ChatGPT.exe", @"C:\Temp\ChatGPT.exe" })
+            {
+                var badSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { badStore };
+                var queried = 0;
+                var resolved = WindowsPathPolicy.ResolveLaunchExecutable(null, null, pf, local, badSet.Contains, () => { queried++; return badStore; });
+                Check(queried == 1 && resolved is null, $"bad store path must be queried and rejected: {badStore}");
+            }
+        });
+        await Run("LaunchTracker.ExactBindingConcurrencyAndPidReuse", async () =>
+        {
+            var tracker = new LaunchedProcessProxyTracker();
+            var t1 = LaunchedProcessProxyTracker.FormatFileTime(0x01DB1234u, 0x00ABCDEFu);
+            var t2 = LaunchedProcessProxyTracker.FormatFileTime(0x01DB1234u, 0x00ABCDF0u);
+            var t3 = LaunchedProcessProxyTracker.FormatFileTime(0x01DB1235u, 0x00000001u);
+            Check(t1 == "01DB123400ABCDEF");
+
+            // Invalid PID or unreadable/zero start time cannot be bound and stays Unverifiable.
+            Check(!tracker.Record(0, t1, P1));
+            Check(!tracker.Record(-1, t1, P1));
+            Check(!tracker.Record(4100, null, P1));
+            Check(!tracker.Record(4100, "", P1));
+            Check(!tracker.Record(4100, "0000000000000000", P1));
+            Check(!tracker.Record(4100, "NOT-A-FILETIME!!", P1));
+
+            var launched = new ChatGPTProcess(4100, t1);
+            var concurrentOther = new ChatGPTProcess(4101, t2);
+            var preExisting = new ChatGPTProcess(4102, t3);
+            Check(tracker.Evaluate(launched, P1, new[] { launched }) == EnvironmentCheckResult.Unverifiable);
+
+            // Recording exact (PID, StartTime) binds ONLY that process; concurrent processes stay Unverifiable.
+            Check(tracker.Record(launched.Pid, launched.StartTime, P1));
+            var concurrentSnapshot = new[] { launched, concurrentOther, preExisting };
+            Check(tracker.Evaluate(launched, P1, concurrentSnapshot) == EnvironmentCheckResult.Matched);
+            Check(tracker.Evaluate(launched, P2, concurrentSnapshot) == EnvironmentCheckResult.Unverifiable);
+            Check(tracker.Evaluate(concurrentOther, P1, concurrentSnapshot) == EnvironmentCheckResult.Unverifiable);
+            Check(tracker.Evaluate(preExisting, P1, concurrentSnapshot) == EnvironmentCheckResult.Unverifiable);
+
+            // Process exits and OS reuses the exact same PID with a new creation time: old binding must NOT match.
+            Check(tracker.Evaluate(launched, P1, Array.Empty<ChatGPTProcess>()) == EnvironmentCheckResult.NotRunning);
+            var reusedPid = new ChatGPTProcess(4100, t2);
+            Check(tracker.Evaluate(reusedPid, P1, new[] { reusedPid }) == EnvironmentCheckResult.Unverifiable);
+            Check(tracker.Evaluate(launched, P1, new[] { reusedPid }) == EnvironmentCheckResult.NotRunning);
+
+            // Concurrent multi-threaded Record/Evaluate never cross-contaminates bindings.
+            var parallelTracker = new LaunchedProcessProxyTracker();
+            var tasks = Enumerable.Range(1, 32).Select(i => Task.Run(() =>
+            {
+                var startA = LaunchedProcessProxyTracker.FormatFileTime(0x01DB2000u, (uint)i);
+                var startB = LaunchedProcessProxyTracker.FormatFileTime(0x01DB2001u, (uint)i);
+                var own = new ChatGPTProcess(5000 + i, startA);
+                var sibling = new ChatGPTProcess(6000 + i, startB);
+                var reused = new ChatGPTProcess(5000 + i, startB);
+                Check(parallelTracker.Record(own.Pid, own.StartTime, P1));
+                Check(parallelTracker.Evaluate(own, P1, new[] { own, sibling }) == EnvironmentCheckResult.Matched);
+                Check(parallelTracker.Evaluate(sibling, P1, new[] { own, sibling }) == EnvironmentCheckResult.Unverifiable);
+                Check(parallelTracker.Evaluate(reused, P1, new[] { reused }) == EnvironmentCheckResult.Unverifiable);
+            })).ToArray();
+            await Task.WhenAll(tasks);
         });
 
         await Run("Window.FullSizeVisibleIsForeground", () =>
@@ -363,7 +538,7 @@ internal static class Program
             var m = new LauncherModel(d);
             var task = m.ConnectAsync();
             await WaitUntil(() => m.ShowRestartConfirmation);
-            Check(task.IsCompleted == false && m.Headline == "需要重启 ChatGPT" && m.ConfirmationMessage.Contains("无法在不读取其他进程私有内存"));
+            Check(task.IsCompleted == false && m.Headline == "需要重启 ChatGPT" && m.ConfirmationMessage.Contains("无法核验") && m.ConfirmationMessage.Contains("保存草稿"));
             Check(d.TerminateCalls == 0 && d.ActivateCalls == 0 && d.LaunchCalls == 0);
             m.AnswerRestartConfirmation(false);
             await task;
@@ -379,7 +554,7 @@ internal static class Program
             var m = new LauncherModel(d);
             var task = m.ConnectAsync();
             await WaitUntil(() => m.ShowRestartConfirmation);
-            Check(m.ConfirmationMessage.Contains("旧代理") && d.TerminateCalls == 0);
+            Check(m.ConfirmationMessage.Contains("旧代理") && m.ConfirmationMessage.Contains("保存草稿") && d.TerminateCalls == 0);
             m.AnswerRestartConfirmation(true);
             await task;
             Check(m.Phase == LaunchPhase.Success && m.Headline == "已启动，等待模型加载");

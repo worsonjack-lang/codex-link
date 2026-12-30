@@ -25,13 +25,12 @@ public sealed class WindowsLauncherDriver : ILauncherDriver
     private readonly Action _autoExit;
     private readonly Action<string> _openWeb;
     private readonly string _programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+    private readonly string _localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     private readonly string? _explicitOverride = Environment.GetEnvironmentVariable("CODEXLINK_CHATGPT_EXE");
     private string? _cachedExecutable;
     private string? _registeredExecutable;
     private ProxyConfig? _expectedActionProxy;
-    private ProxyConfig? _trackingLaunchProxy;
-    private DateTime _trackingLaunchUntilUtc = DateTime.MinValue;
-    private readonly Dictionary<string, ProxyConfig> _launchedWithProxy = new(StringComparer.Ordinal);
+    private readonly LaunchedProcessProxyTracker _launchedProxyTracker = new();
     private readonly int _selfPid = Environment.ProcessId;
 
     public WindowsLauncherDriver(Action autoExit, Action<string> openWeb, IConnectivityTransport? transport = null)
@@ -41,31 +40,27 @@ public sealed class WindowsLauncherDriver : ILauncherDriver
         _diagnostics = new LayeredNetworkDiagnostics(transport ?? new WindowsConnectivityTransport());
     }
 
-    private static string Identity(ChatGPTProcess p) => $"{p.Pid}:{p.StartTime}";
-
     // MARK: - Installation discovery (read-only)
 
-    private string? ReadRegisteredExecutable()
+    private static List<string> ReadRegisteredExecutableCandidates()
     {
-        try
+        var rawCandidates = new List<string>();
+        foreach (var root in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         {
-            foreach (var root in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
-            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+            try
             {
                 using var baseKey = RegistryKey.OpenBaseKey(root, view);
                 using var key = baseKey.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\App Paths\ChatGPT.exe");
-                if (key?.GetValue(null) is string raw)
-                {
-                    var path = raw.Trim().Trim('"');
-                    if (File.Exists(path)) return path;
-                }
+                if (key?.GetValue(null) is string raw && !string.IsNullOrWhiteSpace(raw))
+                    rawCandidates.Add(raw);
             }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
-        return null;
+        return rawCandidates;
     }
 
-    private static string QueryInstalledPackageExecutable()
+    private static string? QueryInstalledPackageExecutable()
     {
         const string script = """
 $ErrorActionPreference = 'SilentlyContinue'
@@ -93,39 +88,54 @@ if ($null -ne $p) {
             psi.ArgumentList.Add("-Command");
             psi.ArgumentList.Add(script);
             using var p = Process.Start(psi);
-            if (p is null) return "";
+            if (p is null) return null;
             var output = p.StandardOutput.ReadToEndAsync();
             _ = p.StandardError.ReadToEndAsync();
             if (!p.WaitForExit(9000))
             {
                 try { p.Kill(entireProcessTree: true); } catch { }
-                return "";
+                return null;
             }
             var path = output.GetAwaiter().GetResult().Trim();
-            return path.Length > 0 && File.Exists(path) ? path : "";
+            return path.Length > 0 ? path : null;
         }
-        catch (Exception) { return ""; }
+        catch (Exception) { return null; }
     }
 
     private string? ResolveOfficialExecutable()
     {
         lock (_gate)
         {
-            if (_cachedExecutable is not null && File.Exists(_cachedExecutable)) return _cachedExecutable;
-            if (!string.IsNullOrWhiteSpace(_explicitOverride))
+            if (_cachedExecutable is not null &&
+                WindowsPathPolicy.TryNormalizeExecutablePath(_cachedExecutable) is not null &&
+                File.Exists(_cachedExecutable))
             {
-                _cachedExecutable = File.Exists(_explicitOverride) ? Path.GetFullPath(_explicitOverride) : null;
                 return _cachedExecutable;
             }
-            _registeredExecutable = ReadRegisteredExecutable();
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var candidate = WindowsPathPolicy.RegisteredOrFallbackExe(_registeredExecutable, _programFiles, local);
-            if (candidate is null)
+
+            if (_explicitOverride is not null)
             {
-                candidate = QueryInstalledPackageExecutable();
-                if (candidate.Length > 0) _registeredExecutable = candidate;
+                _registeredExecutable = null;
+                _cachedExecutable = WindowsPathPolicy.ResolveLaunchExecutable(
+                    explicitOverride: _explicitOverride,
+                    registeredCandidates: null,
+                    programFiles: _programFiles,
+                    localAppData: _localAppData,
+                    fileExists: File.Exists);
+                return _cachedExecutable;
             }
-            _cachedExecutable = candidate;
+
+            var registeredCandidates = ReadRegisteredExecutableCandidates();
+            var resolved = WindowsPathPolicy.ResolveLaunchExecutable(
+                explicitOverride: null,
+                registeredCandidates: registeredCandidates,
+                programFiles: _programFiles,
+                localAppData: _localAppData,
+                fileExists: File.Exists,
+                queryStoreExecutable: QueryInstalledPackageExecutable);
+
+            _registeredExecutable = resolved;
+            _cachedExecutable = resolved;
             return _cachedExecutable;
         }
     }
@@ -160,13 +170,34 @@ if ($null -ne $p) {
 
     // MARK: - Process identity
 
+    private static bool TryReadCreationTime(IntPtr processHandle, out string startTime, out int win32Error)
+    {
+        if (!Win32Native.GetProcessTimes(processHandle, out var creation, out _, out _, out _))
+        {
+            win32Error = Marshal.GetLastWin32Error();
+            startTime = "";
+            return false;
+        }
+        win32Error = 0;
+        var formatted = LaunchedProcessProxyTracker.FormatFileTime(
+            unchecked((uint)creation.dwHighDateTime),
+            unchecked((uint)creation.dwLowDateTime));
+        if (!LaunchedProcessProxyTracker.IsValidStartTime(formatted))
+        {
+            startTime = "";
+            return false;
+        }
+        startTime = formatted;
+        return true;
+    }
+
     private static ProcInfo ReadProcessInfo(uint pid)
     {
         var handle = Win32Native.OpenProcess(Win32Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (handle == IntPtr.Zero)
         {
-            var err = Marshal.GetLastWin32Error();
-            return err == Win32Native.ERROR_INVALID_PARAMETER ? new ProcInfo(ProcReadStatus.Vanished) : new ProcInfo(ProcReadStatus.Failed);
+            var openErr = Marshal.GetLastWin32Error();
+            return openErr == Win32Native.ERROR_INVALID_PARAMETER ? new ProcInfo(ProcReadStatus.Vanished) : new ProcInfo(ProcReadStatus.Failed);
         }
         try
         {
@@ -174,16 +205,13 @@ if ($null -ne $p) {
             uint length = (uint)buffer.Capacity;
             if (!Win32Native.QueryFullProcessImageName(handle, 0, buffer, ref length))
             {
-                var err = Marshal.GetLastWin32Error();
-                return err == Win32Native.ERROR_INVALID_PARAMETER ? new ProcInfo(ProcReadStatus.Vanished) : new ProcInfo(ProcReadStatus.Failed);
+                var queryErr = Marshal.GetLastWin32Error();
+                return queryErr == Win32Native.ERROR_INVALID_PARAMETER ? new ProcInfo(ProcReadStatus.Vanished) : new ProcInfo(ProcReadStatus.Failed);
             }
-            if (!Win32Native.GetProcessTimes(handle, out var creation, out _, out _, out _))
+            if (!TryReadCreationTime(handle, out var start, out var timeErr))
             {
-                var err = Marshal.GetLastWin32Error();
-                return err == Win32Native.ERROR_INVALID_PARAMETER ? new ProcInfo(ProcReadStatus.Vanished) : new ProcInfo(ProcReadStatus.Failed);
+                return timeErr == Win32Native.ERROR_INVALID_PARAMETER ? new ProcInfo(ProcReadStatus.Vanished) : new ProcInfo(ProcReadStatus.Failed);
             }
-            var start = creation.dwHighDateTime.ToString("X8", System.Globalization.CultureInfo.InvariantCulture) +
-                        creation.dwLowDateTime.ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
             return new ProcInfo(ProcReadStatus.Ok, buffer.ToString(), start);
         }
         finally { Win32Native.CloseHandle(handle); }
@@ -211,10 +239,10 @@ if ($null -ne $p) {
     private ProcessQueryResult RunningProcessesCore()
     {
         _ = ResolveOfficialExecutable();
+        string? registeredExecutable;
+        lock (_gate) { registeredExecutable = _registeredExecutable; }
         var entries = SnapshotProcesses();
         if (entries is null) return ProcessQueryResult.Failed(RuntimeCheckFailure.ProcessRegistryUnavailable);
-        var byPid = new Dictionary<int, ProcessEntry>();
-        foreach (var e in entries) byPid.TryAdd(e.Pid, e);
         var official = new List<(ProcessEntry Entry, ProcInfo Info)>();
         foreach (var entry in entries)
         {
@@ -222,20 +250,13 @@ if ($null -ne $p) {
             var info = ReadProcessInfo((uint)entry.Pid);
             if (info.Status == ProcReadStatus.Vanished) continue;
             if (info.Status == ProcReadStatus.Failed) return ProcessQueryResult.Failed(RuntimeCheckFailure.StartTimeQueryFailed);
-            if (!WindowsPathPolicy.IsOfficialChatGptPath(info.Path, _programFiles, _registeredExecutable, _explicitOverride)) continue;
+            if (!WindowsPathPolicy.IsOfficialChatGptPath(info.Path, _programFiles, registeredExecutable, _explicitOverride, _localAppData)) continue;
             official.Add((entry, info));
         }
         var officialPids = official.Select(x => x.Entry.Pid).ToHashSet();
         var roots = official.Where(x => !officialPids.Contains(x.Entry.ParentPid))
             .Select(x => new ChatGPTProcess(x.Entry.Pid, x.Info.StartTime))
             .OrderBy(p => p.Pid).ToList();
-        lock (_gate)
-        {
-            if (_trackingLaunchProxy is not null && DateTime.UtcNow <= _trackingLaunchUntilUtc)
-            {
-                foreach (var process in roots) _launchedWithProxy[Identity(process)] = _trackingLaunchProxy;
-            }
-        }
         return ProcessQueryResult.Success(roots);
     }
 
@@ -245,17 +266,11 @@ if ($null -ne $p) {
     {
         var inspected = await GetRunningProcessesAsync();
         if (!inspected.Ok) return EnvironmentCheckResult.Failed(inspected.Failure!.Value);
-        if (!inspected.Processes.Contains(process)) return EnvironmentCheckResult.NotRunning;
-        lock (_gate)
-        {
-            // .NET reads of another process's environment are not available without undocumented
-            // PEB/ReadProcessMemory techniques. Only an instance launched with an explicit
-            // environment by this driver in this run can be confirmed. Other instances are
-            // reported as Unverifiable and require explicit user confirmation to restart.
-            if (_launchedWithProxy.TryGetValue(Identity(process), out var bound) && bound == proxy)
-                return EnvironmentCheckResult.Matched;
-        }
-        return EnvironmentCheckResult.Unverifiable;
+        // .NET reads of another process's environment are not available without undocumented
+        // PEB/ReadProcessMemory techniques. Only the exact (PID, creation-time) instance
+        // launched with an explicit environment by this driver in this run can be confirmed.
+        // All other instances remain Unverifiable and require explicit user confirmation.
+        return _launchedProxyTracker.Evaluate(process, proxy, inspected.Processes);
     }
 
     // MARK: - Window metadata, activation and graceful termination
@@ -397,22 +412,24 @@ if ($null -ne $p) {
                 CreateNoWindow = false,
             };
             foreach (var pair in WindowsProcessEnvironment.ForProxy(proxy)) psi.Environment[pair.Key] = pair.Value;
-            lock (_gate)
-            {
-                _trackingLaunchProxy = proxy;
-                _trackingLaunchUntilUtc = DateTime.UtcNow.AddSeconds(12);
-            }
             using var started = Process.Start(psi);
-            if (started is null)
+            if (started is null) return new LaunchOutcome(false, "系统未能创建 ChatGPT 进程。");
+            try
             {
-                lock (_gate) { _trackingLaunchProxy = null; }
-                return new LaunchOutcome(false, "系统未能创建 ChatGPT 进程。");
+                var pid = started.Id;
+                if (pid > 0 && TryReadCreationTime(started.Handle, out var startTime, out _))
+                {
+                    _launchedProxyTracker.Record(pid, startTime, proxy);
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
+            {
+                // Unable to bind exact PID and creation time; leave Unverifiable.
             }
             return new LaunchOutcome(true, "");
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            lock (_gate) { _trackingLaunchProxy = null; }
             return new LaunchOutcome(false, "系统未能完成启动请求，请稍后重试。");
         }
     }
