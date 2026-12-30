@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Unreleased · 1.2.4 (macOS build 7, Windows preview 1)
 
 - Move [Codex Cloud Archive](https://github.com/worsonjack-lang/codex-cloud-archive) to its own repository. Existing desktop installations need no changes.
 

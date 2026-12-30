@@ -17,6 +17,8 @@
 
 [SHA-256](SHA256SUMS) · [所有版本](https://github.com/worsonjack-lang/codex-link/releases) · [反馈问题](https://github.com/worsonjack-lang/codex-link/issues/new/choose)
 
+上方下载仍为 1.2.3 系列。重启前的保存提醒、Mac 代理地址过滤和 Windows 启动路径校验增强仅包含在 1.2.4 源码中。[已知限制](SECURITY.md)
+
 **先保存草稿，等正在运行的任务结束。** 在代理软件里启用手动 HTTP 系统代理，打开 Codex Link，按提示操作。看到重启确认时，选「保留当前会话」可以取消。
 
 ## 安装与使用
@@ -27,12 +29,21 @@
 2. 系统若提示无法验证开发者或 SmartScreen 拦截，请先核对来源与校验值。有疑问就停止，或审阅源码后自行构建。不要关闭系统保护。
 3. 助手打开后自动检查。通过后，若 ChatGPT 没有运行，会尝试启动。若能确认现有实例配置匹配，会尝试显示原窗口。确认窗口回到前台后助手自动退出。
 
+**macOS 1.2.4 候选版实录** · 代理检查通过后，助手将已运行的 ChatGPT 窗口带回前台，全程没有重启。登录和模型是否可用仍需在客户端确认。已遮挡代理地址，末帧延长以便阅读。
+
+<p align="center"><img src="docs/connect.gif" width="390" alt="Proxy check and window recovery · 代理检查与窗口恢复"></p>
+
+<details>
+<summary>故障演示 · 找不到 ChatGPT 安装目录</summary>
+
 **界面实录** · macOS 1.2.3 隔离测试中禁止访问 ChatGPT 安装目录。左图是安装检查失败提示，右图是点击「重新连接」再次检查，目录仍不可见。
 
 <p align="center">
   <img src="docs/mac.png" width="42%" alt="ChatGPT not found · 未找到 ChatGPT">
   <img src="docs/retry.gif" width="42%" alt="Retry installation check · 重新检查安装位置">
 </p>
+
+</details>
 
 ## 为什么有时需要重启？
 
@@ -90,7 +101,7 @@ dotnet run --project Windows/tests/CodexLink.Tests -c Release
 dotnet publish Windows/src/CodexLink.Windows -c Release -r win-x64 --self-contained true -o Windows/Build/win-x64
 ```
 
-参见[贡献与发布指南](CONTRIBUTING.md)和[更新记录](CHANGELOG.md)。worsonjack-lang 拥有版权的桌面源码、测试和构建脚本采用 [MIT 许可证](LICENSE)。技能、图标等美术素材、录制素材和第三方资源不在授权范围内。另见 [Windows 依赖声明](Windows/THIRD-PARTY-NOTICES.txt)。
+参见[贡献与发布指南](CONTRIBUTING.md)和[更新记录](CHANGELOG.md)。worsonjack-lang 拥有版权的桌面源码、测试和构建脚本采用 [MIT 许可证](LICENSE)，详见[授权范围](NOTICE)。技能、图标等美术素材、录制素材和第三方资源不在授权范围内。另见 [Windows 依赖声明](Windows/THIRD-PARTY-NOTICES.txt)。
 
 [云端归档技能](https://github.com/worsonjack-lang/codex-cloud-archive)需要单独安装，会使用账号凭据并可删除云端会话。两个桌面安装包均不包含该技能。
 

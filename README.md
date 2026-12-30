@@ -17,6 +17,8 @@
 
 [SHA-256](SHA256SUMS) · [All releases](https://github.com/worsonjack-lang/codex-link/releases) · [Report an issue](https://github.com/worsonjack-lang/codex-link/issues/new/choose)
 
+The ZIPs above are 1.2.3 builds. The extra restart warning and stricter proxy and launch checks are in the 1.2.4 source only. [Known limitations](SECURITY.md)
+
 **Save drafts and let active tasks finish first.** Enable a manual HTTP proxy in system settings, then open Codex Link. Choose **保留当前会话** (keep session) to cancel a restart.
 
 ## Set up and connect
@@ -27,12 +29,21 @@ Install a compatible ChatGPT desktop client first. The UI is in Simplified Chine
 2. If Gatekeeper or SmartScreen warns you, check the source and checksum. Stop if unsure, or review and build the source. Leave OS protections enabled.
 3. The check starts automatically. If it passes, Codex Link tries to start ChatGPT or bring a matching instance forward. The helper exits after detecting a foreground window.
 
+**macOS 1.2.4 candidate** · The proxy check passed and Codex Link brought an existing ChatGPT window to the foreground without restarting it. This does not verify login or model availability. The proxy address is masked and the last frame is held for readability.
+
+<p align="center"><img src="docs/connect.gif" width="390" alt="Proxy check and window recovery · 代理检查与窗口恢复"></p>
+
+<details>
+<summary>Troubleshooting demo · ChatGPT installation not found</summary>
+
 **Codex Link 1.2.3 on macOS** · In this isolated run, the app could not access the ChatGPT install directory. The screenshot shows the warning. The GIF shows a click on **重新连接** (retry) with the directory still unavailable.
 
 <p align="center">
   <img src="docs/mac.png" width="42%" alt="ChatGPT not found · 未找到 ChatGPT">
   <img src="docs/retry.gif" width="42%" alt="Retry installation check · 重新检查安装位置">
 </p>
+
+</details>
 
 ## Why a restart may help
 
@@ -90,7 +101,7 @@ dotnet run --project Windows/tests/CodexLink.Tests -c Release
 dotnet publish Windows/src/CodexLink.Windows -c Release -r win-x64 --self-contained true -o Windows/Build/win-x64
 ```
 
-See the [contribution and release guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md). The original desktop source, tests and build scripts owned by worsonjack-lang are under the [MIT License](LICENSE). The skill, artwork, recordings and third-party materials are excluded. See [Windows dependency notices](Windows/THIRD-PARTY-NOTICES.txt).
+See the [contribution and release guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md). The original desktop source, tests and build scripts owned by worsonjack-lang are under the [MIT License](LICENSE). See the [scope of the license](NOTICE). The skill, artwork, recordings and third-party materials are excluded. See [Windows dependency notices](Windows/THIRD-PARTY-NOTICES.txt).
 
 The [cloud archive skill](https://github.com/worsonjack-lang/codex-cloud-archive) is separate. It uses account credentials and can delete cloud conversations. Neither desktop build includes it.
 
