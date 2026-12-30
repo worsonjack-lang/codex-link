@@ -1,65 +1,97 @@
-<p align="center"><img src="Resources/AppIcon.png" width="112" alt="Codex Link 图标"></p>
+**English** · [简体中文](README_zh-CN.md)
 
-# Codex Link
+<p align="center"><img src="Resources/AppIcon.png" width="96" alt="Codex Link"></p>
+<h1 align="center">Codex Link</h1>
 
-**ChatGPT 桌面连接助手** · macOS 13+（Apple Silicon）· Windows 10+ x64
+**Switched proxies and ChatGPT desktop stopped connecting?** Codex Link checks the new route and helps you reopen ChatGPT with the current proxy.
 
-切换代理后，正在运行的 ChatGPT 可能仍沿用启动时的配置。Codex Link 会检查当前系统代理和目标接口。如果 ChatGPT 已使用正确的代理，助手会尝试把原窗口带到前台。需要重启时，由你决定是否继续。
+[![macOS 1.2.3](https://img.shields.io/badge/macOS-1.2.3-16675f)](https://github.com/worsonjack-lang/codex-link-and-skills/releases/tag/v1.2.3)
+[![Windows preview](https://img.shields.io/badge/Windows-1.2.3--windows.1%20preview-235291)](https://github.com/worsonjack-lang/codex-link-and-skills/releases/tag/v1.2.3-windows.1)
+[![Desktop source · MIT](https://img.shields.io/badge/desktop%20source-MIT-16675f)](LICENSE)
+[![Release downloads](https://img.shields.io/github/downloads/worsonjack-lang/codex-link-and-skills/total)](https://github.com/worsonjack-lang/codex-link-and-skills/releases)
 
-[下载 macOS 1.2.3（Apple Silicon）](https://github.com/worsonjack-lang/soft/releases/download/v1.2.3/CodexLink-1.2.3-build6.app.zip) · [下载 Windows 1.2.3（x64 预览版）](https://github.com/worsonjack-lang/soft/releases/download/v1.2.3-windows.1/CodexLink-1.2.3-windows.1-x64.zip) · [Windows 使用说明](Windows/README-WINDOWS.md) · [所有版本](https://github.com/worsonjack-lang/soft/releases) · [反馈问题](https://github.com/worsonjack-lang/soft/issues)
+| Download ZIP | Requirements | Signing |
+| --- | --- | --- |
+| [**macOS · Apple Silicon**](https://github.com/worsonjack-lang/codex-link-and-skills/releases/download/v1.2.3/CodexLink-1.2.3-build6.app.zip) | macOS 13+ | Ad hoc, no Apple notarization |
+| [**Windows · x64**](https://github.com/worsonjack-lang/codex-link-and-skills/releases/download/v1.2.3-windows.1/CodexLink-1.2.3-windows.1-x64.zip) | Windows 10 1809+ / 11 | Unsigned preview |
 
-## macOS 开始使用
+[SHA-256](SHA256SUMS) · [All releases](https://github.com/worsonjack-lang/codex-link-and-skills/releases) · [Report an issue](https://github.com/worsonjack-lang/codex-link-and-skills/issues/new/choose)
 
-1. 准备 Apple 芯片 Mac，安装兼容的 ChatGPT 桌面版到 `/Applications/ChatGPT.app`。请同时满足两个应用的系统要求。
-2. 解压 ZIP，将 **Codex Link.app** 拖入「应用程序」。此版本使用本地 ad hoc 签名，未经 Apple 公证。若系统阻止打开，可审阅源码并在本机编译。
-3. 启用系统代理，打开 Codex Link。检查通过且检测到 ChatGPT 的前台窗口后，助手会自动退出。
-4. 若提示重启，请先保存工作。选「保留当前会话」可以取消重启。
+**Save drafts and let active tasks finish first.** Enable a manual HTTP proxy in system settings, then open Codex Link. Choose **保留当前会话** (keep session) to cancel a restart.
 
-## 窗口没有出现时
+## Set up and connect
 
-- **重新显示窗口** 会再次核对进程身份、代理和启动环境，尝试唤醒原实例。若仍无可见主窗口，助手会向该进程请求重开一次。客户端或系统可能拒绝请求。
-- **直接退出** 只关闭 Codex Link，ChatGPT 继续运行。也可以点击程序坞中的 ChatGPT 图标，或切到它所在的桌面。
-- 判断依据是应用前台状态和系统公开的窗口信息。尺寸小于 480 × 320 点的窗口可能被忽略。助手不能确定具体聊天页是否可见，也不会为恢复窗口而重启 ChatGPT。
+Install a compatible ChatGPT desktop client first. The UI is in Simplified Chinese. The Mac build looks for `/Applications/ChatGPT.app` with bundle ID `com.openai.codex`. Windows looks for `ChatGPT.exe`. Codex Link checks a Codex endpoint and offers a web shortcut. It does not launch a separate Codex.app or configure the CLI.
 
-## 连接检查与隐私
+1. **Mac** — Unzip and drag Codex Link.app to Applications. **Windows** — Extract the folder and run CodexLink.exe as a standard user. The runtime is included. Open the official ChatGPT app once first. Store app launch, window handling and tray behavior still need testing on Windows. [Windows notes in Chinese](Windows/README-WINDOWS.md)
+2. If Gatekeeper or SmartScreen warns you, check the source and checksum. Stop if unsure, or review and build the source. Leave OS protections enabled.
+3. The check starts automatically. If it passes, Codex Link tries to start ChatGPT or bring a matching instance forward. The helper exits after detecting a foreground window.
 
-- 只读取系统代理，不切换节点。比对启动环境时只在本机处理。窗口检测使用进程标识、层级、尺寸、透明度和屏幕显示状态，不读窗口标题、聊天内容或屏幕图像。
-- 使用现有代理匿名请求 `chatgpt.com/backend-api/codex/models`。预期的 HTTP 401 仅表示接口可达，登录状态和模型加载结果请在 ChatGPT 中确认。
-- 连接失败时，按需检查代理端口，并通过同一代理访问 `www.gstatic.com/generate_204` 辅助判断。对照站点本身不可用也会影响诊断。
-- 本项目是独立第三方工具，与 OpenAI 无隶属关系。反馈问题时请隐去账号、代理地址、订阅链接和令牌。
+**Codex Link 1.2.3 on macOS** · In this isolated run, the app could not access the ChatGPT install directory. The screenshot shows the warning. The GIF shows a click on **重新连接** (retry) with the directory still unavailable.
 
-## macOS 从源码构建
+<p align="center">
+  <img src="docs/mac.png" width="42%" alt="ChatGPT not found · 未找到 ChatGPT">
+  <img src="docs/retry.gif" width="42%" alt="Retry installation check · 重新检查安装位置">
+</p>
 
-在 Apple Silicon Mac 上准备带 Swift 编译器和 macOS SDK 的 Xcode 命令行工具。无需第三方库。
+## Why a restart may help
 
-```bash
-git clone https://github.com/worsonjack-lang/soft.git
-cd soft
-bash Scripts/test.sh
-bash Scripts/build.sh
+Your browser can be back online while ChatGPT still has its old startup environment. Codex Link reads the system proxy and sets `HTTP_PROXY`, `HTTPS_PROXY`, `NODE_USE_ENV_PROXY=1` and a loopback `NO_PROXY` list for a new launch. It leaves global settings and node selection alone. Client versions may handle these variables differently.
+
+- **macOS** compares startup settings locally with `ps eww`. After approval it rechecks the process and proxy before sending SIGTERM. Unsaved input can be lost.
+- **Windows** does not inspect private environments of other processes. A prompt for an existing instance means its settings may be unknown. After approval it requests a normal close. If ChatGPT stays in the tray, quit it manually after the timeout.
+- **确认重启** means restart. Codex Link cannot back up drafts or detect unfinished tasks. Choose **保留当前会话** if unsure.
+
+## Troubleshooting
+
+| Symptom | Try this |
+| --- | --- |
+| No proxy found | Use an HTTP proxy host and port. The HTTPS destination mapping takes priority. PAC, SOCKS or TUN alone will not work. Windows also skips profiles with a PAC URL. Keep credentials out of host fields. |
+| Probe failed | Check the proxy port and click **重新连接**. Captive portals, redirects and endpoint changes can cause failures. |
+| Probe passed but chats fail | Check sign-in and requests inside ChatGPT. **打开网页版** opens Codex in your browser for comparison. |
+| No window | Try **重新显示窗口** or switch desktops. Windows smaller than 480 × 320 may be ignored. **直接退出** closes only the helper. |
+
+## Network and privacy
+
+The helper sends a GET through the proxy to `https://chatgpt.com/backend-api/codex/models` without account tokens or cookies and declines redirects. Only HTTP 401 counts as reachable. This tells you nothing about sign-in or model availability. Some failures trigger a TCP port check and possibly a second request through the proxy to `https://www.gstatic.com/generate_204`. That site can also be blocked. The optional web button opens `https://chatgpt.com/codex` in your browser, which may already be signed in.
+
+The desktop code does not parse conversations, capture screens, send analytics or check for updates. Proxies and destinations can observe connection metadata. Mac process checks briefly handle arguments and environment data that may include secrets. Proxy addresses appear in the UI and may be visible in local process arguments. Redact screenshots. [Security notes](SECURITY.md)
+
+## Verify the ZIP
+
+Run in the download folder. Compare with [SHA256SUMS](SHA256SUMS). A matching digest checks file integrity only.
+
+```sh
+shasum -a 256 CodexLink-1.2.3-build6.app.zip
 ```
 
-生成的应用在 `Build/Products/Codex Link.app`。运行 `bash Scripts/package.sh` 可在 `Dist/` 生成 ZIP 与 SHA-256 校验文件。
+```powershell
+Get-FileHash .\CodexLink-1.2.3-windows.1-x64.zip -Algorithm SHA256
+```
 
-## macOS 1.2.3 更新
+## Build and test
 
-- 增加隐藏窗口恢复和原进程重开请求，排除常见小浮窗。无法确认时保留手动操作入口。
-- 用户切换到其他应用时停止自动争取焦点。手动重试会使先前的自动退出计时失效。
-- 复用成功后的提示停留约 0.7 秒，新启动约 1.3 秒，不含联网及进程检查时间。
+```sh
+git clone https://github.com/worsonjack-lang/codex-link-and-skills.git
+cd codex-link-and-skills
+```
 
-本版通过 71 项隔离测试。仓库里的测试使用模拟的 ChatGPT 进程和网络响应，不会重启真实客户端。
+**macOS** · Apple Silicon + Xcode Command Line Tools (Swift / macOS SDK)
 
-## Windows x64（预览构建）
+```sh
+bash Scripts/test.sh
+bash Scripts/build.sh  # Build/Products/Codex Link.app
+```
 
-`Windows/` 是独立于 Swift 工程的原生 WinForms 版，沿用相同的深色卡片界面、匿名连接检查和恢复流程。它是 .NET 10 **win-x64 自包含单文件** `CodexLink.exe`，无需预装 .NET 或管理员权限，不修改 macOS 源码。
+**Windows** · .NET 10 SDK + PowerShell
 
-1. 准备 Windows 10/11 x64 和官方 ChatGPT for Windows，解压 ZIP 后直接运行 `CodexLink.exe`。
-2. 启用手工 HTTP/HTTPS 系统代理，再打开助手。只支持显式手工代理；PAC-only、SOCKS-only 和 TUN 全局接管不注入。
-3. Windows 不允许普通程序核验其他进程的私有环境，因此已运行的外部 ChatGPT 会显示“需要重启”确认卡片。确认后只请求正常关闭，不强制结束；关闭到托盘时需手动退出。
-4. 详细行为、限制和从源码构建见 [Windows 说明](Windows/README-WINDOWS.md)。
+```powershell
+dotnet run --project Windows/tests/CodexLink.Tests -c Release
+dotnet publish Windows/src/CodexLink.Windows -c Release -r win-x64 --self-contained true -o Windows/Build/win-x64
+```
 
-Windows 源码已交叉编译并通过 53 项可移植回归（模型、代理/路径策略、诊断，以及真实回环假代理的 HTTP 传输）；详细的 Windows 驱动仍需真实 Windows 验收。此构建未做 Authenticode 签名，SmartScreen 可能提示未知发布者。
+See the [contribution and release guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md). The original desktop source, tests and build scripts owned by worsonjack-lang are under the [MIT License](LICENSE). The skill, artwork, recordings and third-party materials are excluded. See [Windows dependency notices](Windows/THIRD-PARTY-NOTICES.txt).
 
-## Codex 云端归档技能
+The [cloud archive skill](skills/codex-cloud-archive/README.md) is separate. It uses account credentials and can delete cloud conversations. Neither desktop build includes it.
 
-查询云端归档、确认并逐条删除会话。 [技能安装与使用](skills/codex-cloud-archive/README.md)
+**Independent third-party utility. Not affiliated with or endorsed by OpenAI.**

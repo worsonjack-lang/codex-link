@@ -12,3 +12,10 @@ REPORT.md
 .env*
 *.p12
 *.mobileprovision
+
+# Local credentials, archive reviews and signing files
+auth.json
+cloud-archive-review.json
+*.pfx
+*.key
+__pycache__/

@@ -7,8 +7,8 @@
 以下命令适用于 macOS 的 Zsh 或 Bash。需要 Python 3.9 或更新版本、支持 HTTP/2 的 `curl`，以及已用 ChatGPT 账号登录并在本机保存登录文件的 Codex。
 
 ```bash
-git clone --depth 1 https://github.com/worsonjack-lang/soft.git
-cd soft
+git clone --depth 1 https://github.com/worsonjack-lang/codex-link-and-skills.git
+cd codex-link-and-skills
 
 skill_path="${CODEX_HOME:-$HOME/.codex}/skills/codex-cloud-archive"
 if [ -e "$skill_path" ] || [ -L "$skill_path" ]; then
