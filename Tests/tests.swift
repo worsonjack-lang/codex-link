@@ -280,6 +280,14 @@ struct CodexLinkTests {
 
     @MainActor
     static func main() async {
+        await run("代理主机拒绝凭据和 URL，保留 IPv6") {
+            for host in ["localhost", "127.0.0.1", "proxy.example", "[::1]", "::1"] {
+                check(ProxyConfig.validHost(host), "接受主机")
+            }
+            for host in ["", "user:pass@proxy", "proxy/path", "proxy?key", "https://proxy", "a\nb", "proxy:80", "user%40proxy"] {
+                check(!ProxyConfig.validHost(host), "拒绝非主机输入")
+            }
+        }
         // ===================== Original six groups, retained and adapted =====================
         await run("T0 基准：确认期间状态不变，第二次核验后仅重启一次") {
             let p1 = ChatGPTProcess(pid: 4101, startTime: "Sat Dec 19 17:00:00 2026")
@@ -287,7 +295,7 @@ struct CodexLinkTests {
             let model = LauncherModel(driver: d)
             let task = Task { await model.connect() }
             let prompt = await waitForConfirmation(model)
-            check(prompt, "首次显示重启确认")
+            check(prompt && model.confirmationMessage.contains("保存草稿"), "首次显示重启确认并提示保存")
             check(model.confirmationMessage.contains("PID 4101") && model.confirmationMessage.contains(proxyA.url), "确认内容绑定当前 PID 与代理")
             check(d.terminateCalls.isEmpty && d.launchCalls.isEmpty, "确认前没有任何退出信号或启动动作")
             model.answerRestartConfirmation(true)

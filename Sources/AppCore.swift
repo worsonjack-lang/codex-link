@@ -10,6 +10,18 @@ struct ProxyConfig: Equatable, Sendable {
     let url: String
     let host: String
     let port: Int
+
+    // Only accept a bare host. Never interpolate URL credentials into UI or open --env.
+    static func validHost(_ host: String) -> Bool {
+        if host.contains(":") {
+            let ip = host.hasPrefix("[") && host.hasSuffix("]") ? String(host.dropFirst().dropLast()) : host
+            var address = in6_addr()
+            return inet_pton(AF_INET6, ip, &address) == 1
+        }
+        return !host.isEmpty && host.utf8.count <= 253 &&
+            host.utf8.allSatisfy { (48...57).contains($0) || (65...90).contains($0) ||
+                (97...122).contains($0) || $0 == 45 || $0 == 46 || $0 == 95 }
+    }
 }
 
 enum LaunchPhase: Equatable {
@@ -206,7 +218,7 @@ final class SystemLauncherDriver: LauncherDriver {
         }
         func usable(_ enabled: String, _ host: String, _ port: String) -> ProxyConfig? {
             guard integer(enabled) == 1,
-                  let h = proxy[host] as? String, !h.isEmpty,
+                  let h = proxy[host] as? String, ProxyConfig.validHost(h),
                   let p = integer(port), (1...65535).contains(p) else { return nil }
             let formattedHost = h.contains(":") && !h.hasPrefix("[") ? "[\(h)]" : h
             return ProxyConfig(url: "http://\(formattedHost):\(p)", host: h, port: p)
@@ -577,7 +589,7 @@ final class LauncherModel: ObservableObject {
 
     private func askRestartConfirmation(proxy: ProxyConfig, process: ChatGPTProcess, probe: ProbeOutcome) async -> Bool {
         pendingRestart = RestartApproval(proxy: proxy, process: process)
-        confirmationMessage = "当前 ChatGPT（PID \(process.pid)）正在使用旧代理，或没有带上代理参数。\n新的系统代理 \(proxy.url) 已探测可用，但重启会结束当前正在运行的会话。"
+        confirmationMessage = "请先保存草稿，等待任务完成。ChatGPT（PID \(process.pid)）的代理参数不匹配。\n新的系统代理 \(proxy.url) 已探测可用，但重启会结束当前正在运行的会话。"
         phase = .working
         isWorking = true
         headline = "需要重启 ChatGPT"
